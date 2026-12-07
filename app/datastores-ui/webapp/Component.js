@@ -13,6 +13,8 @@ sap.ui.define(
 
                 Component.prototype.init.apply(this, arguments);
 
+                this._updateTenantHeaderColor(sTenantId);
+
                 // Set X-Tenant-Id on the OData V4 model so all data requests use the selected tenant.
                 // window.fetch interception does NOT work for OData V4 model requests (they use XHR).
                 if (sTenantId) {
@@ -38,6 +40,7 @@ sap.ui.define(
                             var oActive = aTenants.find(function (t) { return t.id === sTenantId; }) || aTenants[0];
                             if (oActive) {
                                 that._updateTenantButtonText(oActive.label);
+                                that._updateTenantHeaderColor(oActive.id);
                             }
                         })
                         .catch(function (e) {
@@ -53,6 +56,13 @@ sap.ui.define(
                     oLink.href = sPath;
                     document.head.appendChild(oLink);
                 }
+            },
+
+            _updateTenantHeaderColor: function (sTenantId) {
+                document.body.classList.toggle(
+                    "datastoresPrdTenant",
+                    String(sTenantId || "").toLowerCase() === "prd"
+                );
             },
 
             _updateTenantButtonText: function (sLabel) {

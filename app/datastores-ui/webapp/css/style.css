@@ -3,3 +3,18 @@
 [id$="-resetBtn"] {
     display: none !important;
 }
+
+/* Highlight the Fiori Elements page header when the production tenant is active. */
+body.datastoresPrdTenant .sapFDynamicPageTitle,
+body.datastoresPrdTenant .sapFDynamicPageTitleMain,
+body.datastoresPrdTenant .sapFDynamicPageTitleMainInner,
+body.datastoresPrdTenant .sapFDynamicPageTitleActionsBar {
+    background-color: #aa0808 !important;
+}
+
+body.datastoresPrdTenant .sapFDynamicPageTitle .sapMTitle,
+body.datastoresPrdTenant .sapFDynamicPageTitle .sapMText,
+body.datastoresPrdTenant .sapFDynamicPageTitle .sapMBtnContent,
+body.datastoresPrdTenant .sapFDynamicPageTitle .sapMBtnIcon {
+    color: #fff !important;
+}
