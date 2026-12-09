@@ -17,6 +17,7 @@ modules:
     TENANTS_CONFIG: REPLACE_VIA_MTAEXT
   parameters:
     buildpack: nodejs_buildpack
+    stack: cflinuxfs5
     instances: 1
     memory: 512M
   build-parameters:
@@ -48,7 +49,7 @@ modules:
           ServiceInstanceName: datastore-extension-ui-xsuaa-service
           ServiceKeyName: uaa_datastore-extension-ui-key
           sap.cloud.service: managedapprouter
-        existing_destinations_policy: ignore
+        existing_destinations_policy: update
   build-parameters:
     no-source: true
 - name: datastore-extension-ui-app-content
