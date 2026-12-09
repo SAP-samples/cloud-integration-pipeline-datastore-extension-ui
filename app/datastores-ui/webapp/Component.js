@@ -13,6 +13,18 @@ sap.ui.define(
 
                 Component.prototype.init.apply(this, arguments);
 
+                var that = this;
+
+                // Fiori elements re-renders the ListReport custom-action button (resetting it to its
+                // manifest text "Select Tenant") when returning from the object page, so updating it
+                // once at startup isn't enough. Re-apply the tenant label on every navigation.
+                var oRouter = this.getRouter && this.getRouter();
+                if (oRouter && typeof oRouter.attachRouteMatched === "function") {
+                    oRouter.attachRouteMatched(function () {
+                        if (that._sTenantLabel) { that._updateTenantButtonText(that._sTenantLabel); }
+                    });
+                }
+
                 // Set X-Tenant-Id on the OData V4 model so all data requests use the selected tenant.
                 // window.fetch interception does NOT work for OData V4 model requests (they use XHR).
                 if (sTenantId) {
@@ -24,19 +36,37 @@ sap.ui.define(
 
                 // Load tenants for the "Select Tenant" dialog dropdown
                 // Use OData model binding instead of fetch() so routing works in deployed version too
-                var that = this;
                 var oModel = this.getModel();
                 if (oModel) {
                     oModel.bindList("/Tenants").requestContexts(0, 100)
                         .then(function (aContexts) {
                             var aTenants = aContexts.map(function (c) { return c.getObject(); });
+
+                            // Pick the active tenant. Fall back to the default (first) tenant when
+                            // sessionStorage is empty OR holds an id that's no longer in the config
+                            // (e.g. a tenant was removed). Persisting it keeps sessionStorage, the model
+                            // header, the button and the custom-action fetches all in agreement — otherwise
+                            // reads would silently use the default while actions sent the unknown id and 400'd.
+                            var sActiveId = sTenantId;
+                            var bKnown = aTenants.some(function (t) { return t.id === sActiveId; });
+                            if (!bKnown && aTenants.length) {
+                                sActiveId = aTenants[0].id;
+                                try { sessionStorage.setItem("datastores_tenantId", sActiveId); } catch (e) { /* ignore */ }
+                                try {
+                                    if (oModel && typeof oModel.changeHttpHeaders === "function") {
+                                        oModel.changeHttpHeaders({ "X-Tenant-Id": sActiveId });
+                                    }
+                                } catch (e) { /* model busy; sessionStorage is set so actions/next cycle use it */ }
+                            }
+
                             that.setModel(new JSONModel({
                                 tenants: aTenants,
-                                selectedTenantId: sTenantId || ""
+                                selectedTenantId: sActiveId || ""
                             }), "tenantModel");
 
-                            var oActive = aTenants.find(function (t) { return t.id === sTenantId; }) || aTenants[0];
+                            var oActive = aTenants.find(function (t) { return t.id === sActiveId; }) || aTenants[0];
                             if (oActive) {
+                                that._sTenantLabel = oActive.label;
                                 that._updateTenantButtonText(oActive.label);
                                 that._updateTenantHeaderColor(oActive.headerColor);
                             }

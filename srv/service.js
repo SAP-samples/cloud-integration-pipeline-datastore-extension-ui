@@ -32,10 +32,27 @@ function getTenantsConfig() {
   }];
 }
 
-// Returns the config for the requested tenant id.
-// Falls back to the first configured tenant if id is missing or not found.
-function getTenantConfig(tenantId) {
+// Returns the config for the tenant selected via the X-Tenant-Id header.
+// Single-tenant / legacy deployments need no header. In a multi-tenant deployment a
+// missing or unknown tenant id is rejected (400) rather than silently defaulting to the
+// first tenant, which would route actions to the wrong tenant without any visible error.
+// Use this for state-changing actions (delete / move / restart).
+function resolveTenant(req) {
   const tenants = getTenantsConfig();
+  if (tenants.length === 1) return tenants[0];
+  const tenantId = req._.req?.headers?.['x-tenant-id'];
+  if (!tenantId) return req.reject(400, 'Missing X-Tenant-Id header');
+  const match = tenants.find(t => t.id === tenantId);
+  if (!match) return req.reject(400, `Unknown tenant id: ${tenantId}`);
+  return match;
+}
+
+// Lenient variant for READ handlers. Reads are non-destructive, and on initial page load
+// the UI has not selected a tenant yet (no header), so fall back to the first tenant
+// instead of erroring — otherwise the whole app fails to load.
+function resolveTenantOrDefault(req) {
+  const tenants = getTenantsConfig();
+  const tenantId = req._.req?.headers?.['x-tenant-id'];
   if (!tenantId) return tenants[0];
   return tenants.find(t => t.id === tenantId) || tenants[0];
 }
@@ -128,9 +145,8 @@ module.exports = cds.service.impl(function() {
 
   // DataStores READ handler - list of datastores on first UI screen
   this.on('READ', 'DataStores', async (req) => {
+    const tenant = resolveTenantOrDefault(req);
     try {
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
       const accessToken = await getAccessToken(tenant);
 
       // Request all fields including Visibility to enable filtering
@@ -306,6 +322,7 @@ module.exports = cds.service.impl(function() {
 
   // DataStoreEntries READ handler - list of datastore entries on second UI screen
   this.on('READ', 'DataStoreEntries', async (req) => {
+    const tenant = resolveTenantOrDefault(req);
     try {
       // Detect single-read by key
       const isReadByKey = Object.prototype.hasOwnProperty.call(req.data || {}, 'ID');
@@ -334,9 +351,6 @@ module.exports = cds.service.impl(function() {
       if (!dsname) {
         return req.reject(400, 'DataStoreName parameter is required. Navigate from DataStores list or provide dsname parameter.');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       // Token
       const accessToken = await getAccessToken(tenant);
@@ -629,6 +643,7 @@ module.exports = cds.service.impl(function() {
 
   // DecodePayload action handler
   this.on('DecodePayload', 'DataStoreEntries', async (req) => {
+    const tenant = resolveTenantOrDefault(req);
     try {
       // Get the context of the entry
       let entryId = null;
@@ -648,9 +663,6 @@ module.exports = cds.service.impl(function() {
       if (!entryId || !dsname) {
         return req.reject(400, 'Entry ID and DataStoreName are required');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       const accessToken = await getAccessToken(tenant);
       if (!accessToken) {
@@ -708,15 +720,13 @@ module.exports = cds.service.impl(function() {
 
   // DeleteEntries unbound action handler
   this.on('DeleteEntries', async (req) => {
+    const tenant = resolveTenant(req);
     try {
       const { entryIds, dataStoreName } = req.data;
 
       if (!dataStoreName || !Array.isArray(entryIds) || entryIds.length === 0) {
         return req.reject(400, 'DataStoreName and entryIds are required');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       const accessToken = await getAccessToken(tenant);
       if (!accessToken) {
@@ -781,15 +791,13 @@ module.exports = cds.service.impl(function() {
 
   // MoveToNoRetry unbound action handler
   this.on('MoveToNoRetry', async (req) => {
+    const tenant = resolveTenant(req);
     try {
       const { dataStoreName, entryIds } = req.data;
 
       if (!dataStoreName || !Array.isArray(entryIds) || entryIds.length === 0) {
         return req.reject(400, 'dataStoreName and entryIds are required');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       const accessToken = await getAccessToken(tenant);
       if (!accessToken) {
@@ -829,15 +837,13 @@ module.exports = cds.service.impl(function() {
 
   // MoveToDataStore unbound action handler (PUT with target-dsname)
   this.on('MoveToDataStore', async (req) => {
+    const tenant = resolveTenant(req);
     try {
       const { dataStoreName, targetDataStoreName, entryIds } = req.data;
 
       if (!dataStoreName || !targetDataStoreName || !Array.isArray(entryIds) || entryIds.length === 0) {
         return req.reject(400, 'dataStoreName, targetDataStoreName and entryIds are required');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       const accessToken = await getAccessToken(tenant);
       if (!accessToken) {
@@ -874,15 +880,13 @@ module.exports = cds.service.impl(function() {
 
   // Restart unbound action handler
   this.on('Restart', async (req) => {
+    const tenant = resolveTenant(req);
     try {
       const { dataStoreName, entryIds } = req.data;
 
       if (!dataStoreName || !Array.isArray(entryIds) || entryIds.length === 0) {
         return req.reject(400, 'dataStoreName and non-empty entryIds array are required');
       }
-
-      const tenantId = req._.req?.headers?.['x-tenant-id'];
-      const tenant = getTenantConfig(tenantId);
 
       const accessToken = await getAccessToken(tenant);
       if (!accessToken) {

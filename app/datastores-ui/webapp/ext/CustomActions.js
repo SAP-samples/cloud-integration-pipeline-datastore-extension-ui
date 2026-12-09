@@ -13,6 +13,15 @@ sap.ui.define([], function () {
     if (sBase.slice(-1) !== "/") { sBase += "/"; }
     return sBase;
   }
+
+  // Raw fetch calls bypass the OData V4 model, so they must attach the selected
+  // tenant header themselves (the model's X-Tenant-Id set in Component.js does not apply here).
+  function _getTenantHeaders() {
+    var sTenantId = "";
+    try { sTenantId = sessionStorage.getItem("datastores_tenantId") || ""; } catch (e) { /* ignore */ }
+    return sTenantId ? { "X-Tenant-Id": sTenantId } : {};
+  }
+
   // Check if the current DataStore is a NoRetry datastore
   // Returns true if DataStoreName ends with "NoRetry" (case-insensitive)
   function _isNoRetryDataStore(oContext) {
@@ -31,7 +40,7 @@ sap.ui.define([], function () {
     function requestToken(method) {
       return fetch(serviceBaseUrl, {
         method: method,
-        headers: { "X-CSRF-Token": "Fetch" },
+        headers: Object.assign({ "X-CSRF-Token": "Fetch" }, _getTenantHeaders()),
         credentials: "same-origin"
       });
     }
@@ -56,7 +65,7 @@ sap.ui.define([], function () {
 
   function _postWithCsrf(serviceBaseUrl, actionName, payload) {
     return _getCsrfToken(serviceBaseUrl).then(function (token) {
-      var headers = { "Content-Type": "application/json" };
+      var headers = Object.assign({ "Content-Type": "application/json" }, _getTenantHeaders());
       if (token) { headers["X-CSRF-Token"] = token; }
 
       return fetch(serviceBaseUrl + actionName, {
@@ -283,9 +292,9 @@ sap.ui.define([], function () {
     onSwitchTenant: function (oContext) {
       sap.ui.require([
         "sap/m/Dialog", "sap/m/Button", "sap/m/Select",
-        "sap/ui/core/ListItem", "sap/m/MessageBox", "sap/m/Label", "sap/m/VBox",
+        "sap/ui/core/ListItem", "sap/m/MessageBox", "sap/m/VBox",
         "sap/ui/core/Component"
-      ], function (Dialog, Button, Select, ListItem, MessageBox, Label, VBox, UIComponent) {
+      ], function (Dialog, Button, Select, ListItem, MessageBox, VBox, UIComponent) {
         var sCurrentId = sessionStorage.getItem("datastores_tenantId") || "";
 
         // Find app component via proper module (sap.ui.core.Component global not guaranteed)
@@ -317,7 +326,6 @@ sap.ui.define([], function () {
             contentWidth: "320px",
             content: new VBox({
               items: [
-                new Label({ text: "Environment:", labelFor: oSelect }),
                 oSelect
               ]
             }).addStyleClass("sapUiSmallMargin"),
@@ -458,7 +466,7 @@ sap.ui.define([], function () {
         function(Dialog, Button, ComboBox, MessageBox, BusyIndicator, ListItem) {
           var sServiceBase = _getServiceBase(oContext);
           BusyIndicator.show(0);
-          fetch(sServiceBase + "DataStores?$select=DataStoreName")
+          fetch(sServiceBase + "DataStores?$select=DataStoreName", { headers: _getTenantHeaders() })
             .then(function(resp){
               if (!resp.ok) { throw new Error("Failed to load datastores: " + resp.status); }
               return resp.json();
@@ -795,7 +803,7 @@ sap.ui.define([], function () {
                       title: "Delete Successful",
                       onClose: function() {
                         // Check if the datastore still exists; if not, go to overview
-                        fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')")
+                        fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')", { headers: _getTenantHeaders() })
                           .then(function(r) { return r.ok ? window.location.reload() : _navigateToOverview(); })
                           .catch(function() { _navigateToOverview(); });
                       }
@@ -873,7 +881,7 @@ sap.ui.define([], function () {
                       MessageBox.success(sSuccessMsg, {
                         title: "Move Complete",
                         onClose: function() {
-                          fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')")
+                          fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')", { headers: _getTenantHeaders() })
                             .then(function(r) { return r.ok ? window.location.reload() : _navigateToOverview(); })
                             .catch(function() { _navigateToOverview(); });
                         }
@@ -957,7 +965,7 @@ sap.ui.define([], function () {
                       MessageBox.success(sSuccessMsg, {
                         title: "Restart Complete",
                         onClose: function() {
-                          fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')")
+                          fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')", { headers: _getTenantHeaders() })
                             .then(function(r) { return r.ok ? window.location.reload() : _navigateToOverview(); })
                             .catch(function() { _navigateToOverview(); });
                         }
@@ -1010,7 +1018,7 @@ sap.ui.define([], function () {
         // Fetch datastores and prompt with dropdown
           var sServiceBase = _getServiceBase(oContext);
           BusyIndicator.show(0);
-          fetch(sServiceBase + "DataStores?$select=DataStoreName")
+          fetch(sServiceBase + "DataStores?$select=DataStoreName", { headers: _getTenantHeaders() })
             .then(function(resp){
               if (!resp.ok) { throw new Error("Failed to load datastores: " + resp.status); }
               return resp.json();
@@ -1067,7 +1075,7 @@ sap.ui.define([], function () {
                             MessageBox.success(sSuccessMsg, {
                               title: "Move Complete",
                               onClose: function() {
-                                fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')")
+                                fetch(sServiceBase + "DataStores('" + encodeURIComponent(sDataStoreName) + "')", { headers: _getTenantHeaders() })
                                   .then(function(r) { return r.ok ? window.location.reload() : _navigateToOverview(); })
                                   .catch(function() { _navigateToOverview(); });
                               }
