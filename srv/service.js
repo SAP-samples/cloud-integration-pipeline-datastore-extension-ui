@@ -27,7 +27,8 @@ function getTenantsConfig() {
     oauthUrl: process.env.OAUTH_TOKEN_URL,
     clientId: process.env.OAUTH_CLIENT_ID,
     clientSecret: process.env.OAUTH_CLIENT_SECRET,
-    apiBaseUrl: process.env.API_BASE_URL
+    apiBaseUrl: process.env.API_BASE_URL,
+    headerColor: process.env.TENANT_HEADER_COLOR
   }];
 }
 
@@ -137,9 +138,9 @@ function normalizeSearch(s) {
 module.exports = cds.service.impl(function() {
   validateEnvironmentVariables();
 
-  // Tenants READ handler - returns configured tenant list (no secrets)
+  // Tenants READ handler - returns configured tenant list
   this.on('READ', 'Tenants', async (req) => {
-    return getTenantsConfig().map(t => ({ id: t.id, label: t.label }));
+    return getTenantsConfig().map(t => ({ id: t.id, label: t.label, headerColor: t.headerColor || '' }));
   });
 
   // DataStores READ handler - list of datastores on first UI screen

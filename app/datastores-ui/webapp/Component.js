@@ -68,6 +68,7 @@ sap.ui.define(
                             if (oActive) {
                                 that._sTenantLabel = oActive.label;
                                 that._updateTenantButtonText(oActive.label);
+                                that._updateTenantHeaderColor(oActive.headerColor);
                             }
                         })
                         .catch(function (e) {
@@ -82,6 +83,16 @@ sap.ui.define(
                     oLink.rel = "stylesheet";
                     oLink.href = sPath;
                     document.head.appendChild(oLink);
+                }
+            },
+
+            _updateTenantHeaderColor: function (sHexColor) {
+                var bValidHexColor = /^#[0-9a-fA-F]{6}$/.test(String(sHexColor || ""));
+                document.body.classList.toggle("datastoresTenantColored", bValidHexColor);
+                if (bValidHexColor) {
+                    document.body.style.setProperty("--datastores-tenant-header-color", sHexColor);
+                } else {
+                    document.body.style.removeProperty("--datastores-tenant-header-color");
                 }
             },
 

@@ -3,3 +3,21 @@
 [id$="-resetBtn"] {
     display: none !important;
 }
+
+/* Apply the configured header color for the active tenant. */
+body.datastoresTenantColored .sapFDynamicPageTitle,
+body.datastoresTenantColored .sapFDynamicPageTitleMain,
+body.datastoresTenantColored .sapFDynamicPageTitleMainInner,
+body.datastoresTenantColored .sapFDynamicPageTitleActionsBar {
+    background-color: var(--datastores-tenant-header-color) !important;
+}
+
+body.datastoresTenantColored .sapFDynamicPageTitle .sapMTitle,
+body.datastoresTenantColored .sapFDynamicPageTitle .sapMText {
+    color: #fff !important;
+}
+
+body.datastoresTenantColored .sapFDynamicPageTitle .sapMBtnContent,
+body.datastoresTenantColored .sapFDynamicPageTitle .sapMBtnIcon {
+    color: #242424 !important;
+}

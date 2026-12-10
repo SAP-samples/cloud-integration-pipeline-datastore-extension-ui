@@ -12,6 +12,7 @@ The application connects to one or more SAP Cloud Integration tenants via OAuth 
 | `clientId` | OAuth client ID | Same service key |
 | `clientSecret` | OAuth client secret | Same service key |
 | `apiBaseUrl` | Base URL of your Cloud Integration HTTP API | Compose from your tenant's runtime URL (see note below) |
+| `headerColor` | Optional six-digit hex color for the UI header (e.g. `#aa0808`) | Choose a color for this tenant; omit to use the default header |
 
 > **API Base URL format**: The base URL follows the pattern `https://<tenant-id>.<runtime-host>/http/pipeline/api/v1`. You can derive the runtime host from the `url` field in the Process Integration Runtime service key. It typically looks like `https://<tenant>.it-cpi018-rt.cfapps.<region>.hana.ondemand.com`.
 
@@ -32,13 +33,13 @@ cp .env.example .env
 Open `.env` and set `TENANTS_CONFIG` to a JSON array. Each object in the array represents one tenant:
 
 ```
-TENANTS_CONFIG=[{"id":"dev","label":"DEV","oauthUrl":"https://your-tenant.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-your-client-id","clientSecret":"your-client-secret","apiBaseUrl":"https://your-tenant.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"}]
+TENANTS_CONFIG=[{"id":"dev","label":"DEV","headerColor":"#0070f2","oauthUrl":"https://your-tenant.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-your-client-id","clientSecret":"your-client-secret","apiBaseUrl":"https://your-tenant.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"}]
 ```
 
 For **multiple tenants**, add more objects to the array:
 
 ```
-TENANTS_CONFIG=[{"id":"dev","label":"DEV","oauthUrl":"https://tenant-dev.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-client-id-dev","clientSecret":"secret-dev","apiBaseUrl":"https://tenant-dev.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"},{"id":"rte","label":"RTE","oauthUrl":"https://tenant-rte.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-client-id-rte","clientSecret":"secret-rte","apiBaseUrl":"https://tenant-rte.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"}]
+TENANTS_CONFIG=[{"id":"dev","label":"DEV","headerColor":"#0070f2","oauthUrl":"https://tenant-dev.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-client-id-dev","clientSecret":"secret-dev","apiBaseUrl":"https://tenant-dev.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"},{"id":"rte","label":"RTE","headerColor":"#ff9c3e","oauthUrl":"https://tenant-rte.authentication.eu10.hana.ondemand.com/oauth/token","clientId":"sb-client-id-rte","clientSecret":"secret-rte","apiBaseUrl":"https://tenant-rte.it-cpi018-rt.cfapps.eu10.hana.ondemand.com/http/pipeline/api/v1"}]
 ```
 
 > **Important**: The entire `TENANTS_CONFIG` value must be on a **single line** in the `.env` file. Multi-line values are not supported by the `.env` format.
@@ -97,6 +98,7 @@ modules:
         {
           "id": "dev",
           "label": "DEV",
+          "headerColor": "#0070f2",
           "oauthUrl": "https://tenant-dev.authentication.eu10.hana.ondemand.com/oauth/token",
           "clientId": "sb-your-client-id-dev",
           "clientSecret": "your-client-secret-dev",
@@ -105,6 +107,7 @@ modules:
         {
           "id": "rte",
           "label": "RTE",
+          "headerColor": "#aa0808",
           "oauthUrl": "https://tenant-rte.authentication.eu10.hana.ondemand.com/oauth/token",
           "clientId": "sb-your-client-id-rte",
           "clientSecret": "your-client-secret-rte",
@@ -141,6 +144,7 @@ If `TENANTS_CONFIG` is not set, the application falls back to four individual en
 | `OAUTH_CLIENT_ID` | OAuth client ID |
 | `OAUTH_CLIENT_SECRET` | OAuth client secret |
 | `API_BASE_URL` | Data Store API base URL |
+| `TENANT_HEADER_COLOR` | Optional six-digit hex color for the single-tenant header |
 
 In `.env`:
 ```
@@ -148,6 +152,7 @@ OAUTH_TOKEN_URL=https://your-auth-endpoint/oauth/token
 OAUTH_CLIENT_ID=your-client-id
 OAUTH_CLIENT_SECRET=your-client-secret
 API_BASE_URL=https://your-api-endpoint/http/pipeline/api/v1
+TENANT_HEADER_COLOR=#aa0808
 ```
 
 In `credentials.mtaext` (comment out `TENANTS_CONFIG` and uncomment these):
