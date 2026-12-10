@@ -13,8 +13,11 @@ body.datastoresTenantColored .sapFDynamicPageTitleActionsBar {
 }
 
 body.datastoresTenantColored .sapFDynamicPageTitle .sapMTitle,
-body.datastoresTenantColored .sapFDynamicPageTitle .sapMText,
+body.datastoresTenantColored .sapFDynamicPageTitle .sapMText {
+    color: #fff !important;
+}
+
 body.datastoresTenantColored .sapFDynamicPageTitle .sapMBtnContent,
 body.datastoresTenantColored .sapFDynamicPageTitle .sapMBtnIcon {
-    color: #fff !important;
+    color: #242424 !important;
 }
