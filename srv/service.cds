@@ -4,6 +4,7 @@ service ExternalService {
     entity Tenants {
         key id    : String;
             label : String;
+            headerColor : String;
     }
 
     @Capabilities.Deletable: false
